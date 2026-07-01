@@ -8,24 +8,26 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
-<title>SACRIFÍCIO — Upper/Lower</title>
+<title>SACRIFÍCIO — Dieta Seguindo a Ciência</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   /* ==========================================================
-     TOKENS — mesmo sistema da página de dieta (OLED puro,
-     único par de easings, motion transform/opacity-only).
+     TOKENS
+     Fundo OLED puro (#000). Um único par de easings cobre
+     todo o sistema — nada de curvas soltas por componente.
      ========================================================== */
   :root{
-    --bg:#000000;
-    --bg-alt:#050505;
+    --bg:#000000;               /* preto OLED real */
+    --bg-alt:#050505;           /* faixa alternada quase imperceptível — só profundidade */
     --bg-card:#0d0d0f;
     --bg-card2:#151517;
     --red:#c8102e;
     --red-bright:#ff3b4e;
     --red-dim:#8a1626;
     --red-deep:#33060c;
+    --red-glow:rgba(200,16,46,0.38);
     --bone:#eae5d9;
     --bone-dim:#a29b8c;
     --bone-faint:#6f6a60;
@@ -36,9 +38,10 @@
     --title:'Fraunces',serif;
     --body:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 
-    --ease:cubic-bezier(.22,1,.36,1);
-    --ease-soft:cubic-bezier(.16,1,.3,1);
-    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    /* motion system — uma só linguagem de easing/tempo para tudo */
+    --ease:cubic-bezier(.22,1,.36,1);        /* saída expo suave, tipo Apple */
+    --ease-soft:cubic-bezier(.16,1,.3,1);    /* entradas de scroll-reveal */
+    --ease-spring:cubic-bezier(.34,1.56,.64,1); /* micro-pop em feedback de toque */
     --d-fast:160ms;
     --d-med:340ms;
     --d-slow:620ms;
@@ -51,15 +54,25 @@
   }
 
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html{background:#000; -webkit-text-size-adjust:100%; scroll-behavior:smooth;}
+  html{
+    background:#000;
+    -webkit-text-size-adjust:100%;
+    scroll-behavior:smooth;
+  }
   body{
-    margin:0; background:#000; color:var(--bone);
-    font-family:var(--body); line-height:1.6;
+    margin:0;
+    background:#000;
+    color:var(--bone);
+    font-family:var(--body);
+    line-height:1.6;
     -webkit-font-smoothing:antialiased;
     overscroll-behavior-y:none;
-    padding-left:var(--safe-l); padding-right:var(--safe-r);
+    padding-left:var(--safe-l);
+    padding-right:var(--safe-r);
     padding-bottom:calc(var(--safe-b) + 24px);
-    min-height:100dvh; position:relative; isolation:isolate;
+    min-height:100dvh;
+    position:relative;
+    isolation:isolate; /* garante que o conteúdo sempre fica acima dos orbs de fundo */
   }
   img,svg{display:block; max-width:100%;}
   a{color:inherit;}
@@ -71,7 +84,10 @@
     *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
   }
 
-  /* ===================== FUNDO VIVO ===================== */
+  /* ==========================================================
+     FUNDO VIVO — dois orbs desfocados, fixos, só animam via
+     transform (GPU/compositor). Nenhum repaint por frame.
+     ========================================================== */
   .bg-orbs{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;}
   .orb{position:absolute; border-radius:50%; will-change:transform; mix-blend-mode:screen; contain:strict;}
   .orb-a{
@@ -90,7 +106,9 @@
   @keyframes float-b{ from{transform:translate3d(0,0,0) scale(1);} to{transform:translate3d(-6vmax,-5vmax,0) scale(1.12);} }
   @media (prefers-reduced-motion: reduce){ .orb{animation:none;} }
 
-  /* ===================== SHELL ===================== */
+  /* ==========================================================
+     LAYOUT SHELL
+     ========================================================== */
   .wrap{max-width:640px; margin:0 auto; padding:0 20px; position:relative; z-index:1;}
 
   /* ===================== TOP NAV ===================== */
@@ -102,22 +120,30 @@
     backdrop-filter:blur(14px) saturate(140%);
     border-bottom:1px solid var(--line);
   }
+  /* fallback para navegadores sem suporte a backdrop-filter (evita bloco "flash branco"/opaco errado) */
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
     .topnav{background:rgba(0,0,0,0.94);}
   }
-  .topnav-inner{height:var(--nav-h); display:flex; align-items:center; gap:14px; padding:0 16px;}
+  .topnav-inner{
+    height:var(--nav-h);
+    display:flex; align-items:center; gap:14px;
+    padding:0 16px;
+  }
   .topnav-mark{
     font-family:var(--display); font-weight:700; letter-spacing:0.08em;
-    font-size:13px; color:var(--red-bright); white-space:nowrap; text-transform:uppercase;
+    font-size:13px; color:var(--red-bright); white-space:nowrap;
+    text-transform:uppercase;
   }
   .topnav-scroll{
-    position:relative; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
+    position:relative;
+    display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
     -webkit-overflow-scrolling:touch;
     mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);
   }
   .topnav-scroll::-webkit-scrollbar{display:none;}
   .pill{
-    position:relative; z-index:1; flex:0 0 auto;
+    position:relative; z-index:1;
+    flex:0 0 auto;
     font-family:var(--mono); font-size:11px; letter-spacing:0.03em;
     color:var(--bone-dim); background:transparent;
     border:1px solid var(--line); border-radius:20px;
@@ -126,6 +152,7 @@
   }
   .pill:active{transform:scale(0.94);}
   .pill.active{color:#fff; border-color:transparent;}
+  /* indicador deslizante — uma única superfície que "flutua" até a pill ativa, em vez de trocar bg abruptamente */
   .pill-indicator{
     position:absolute; top:0; left:0; height:100%;
     background:var(--red-deep); border:1px solid var(--red-dim); border-radius:20px;
@@ -135,6 +162,7 @@
   }
   .pill-indicator.ready{opacity:1;}
 
+  /* progress bar — interpolada via rAF (lerp), transform-only */
   .progress{position:fixed; top:0; left:0; right:0; height:2px; z-index:60; background:transparent; overflow:hidden;}
   .progress-bar{
     height:100%; width:100%; transform-origin:left center; transform:scaleX(0);
@@ -142,30 +170,40 @@
   }
 
   /* ===================== HERO ===================== */
+  /* Editorial, não decorativo: a marca vira um rótulo discreto e a manchete
+     carrega a tese do guia. Menos elementos empilhados = leitura mais rápida. */
   .hero{
     position:relative; overflow:hidden;
     padding:calc(96px + var(--safe-t)) 20px 48px;
-    text-align:left; border-bottom:1px solid var(--line);
+    text-align:left;
+    border-bottom:1px solid var(--line);
   }
   .hero-eyebrow{
     display:flex; align-items:center; gap:8px;
     font-family:var(--mono); font-size:11px; letter-spacing:0.18em;
     color:var(--bone-faint); text-transform:uppercase; margin-bottom:22px;
     opacity:0; transform:translateY(8px);
-    animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.05s;
+    animation:enter var(--d-slow) var(--ease-soft) forwards;
+    animation-delay:.05s;
   }
   .hero-eyebrow .dot{width:5px; height:5px; border-radius:50%; background:var(--red-bright); flex:0 0 auto;}
   .hero-title{
     font-family:var(--title); font-weight:600; font-style:italic;
-    font-size:clamp(34px,9.5vw,50px); line-height:1.12; margin:0; max-width:12ch;
-    color:var(--bone); letter-spacing:-0.01em;
+    font-size:clamp(34px,9.5vw,50px);
+    line-height:1.12; margin:0;
+    max-width:11ch;
+    color:var(--bone);
+    letter-spacing:-0.01em;
     opacity:0; transform:translateY(12px);
-    animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.14s;
+    animation:enter var(--d-slow) var(--ease-soft) forwards;
+    animation-delay:.14s;
   }
   .hero-title em{color:var(--red-bright); font-style:italic;}
   @keyframes enter{ to{opacity:1; transform:none;} }
+
   .hero-lede{
-    font-size:15.5px; line-height:1.6; color:var(--bone-dim); max-width:46ch; margin:18px 0 0;
+    font-size:15.5px; line-height:1.6; color:var(--bone-dim);
+    max-width:46ch; margin:18px 0 0;
     opacity:0; transform:translateY(10px);
     animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.26s;
   }
@@ -188,7 +226,7 @@
   /* ===================== SECTION SHELL ===================== */
   section{padding:52px 0; scroll-margin-top:calc(var(--nav-h) + var(--safe-t) + 14px); position:relative; z-index:1;}
   section.alt{background:var(--bg-alt);}
-  .chap-head{margin-bottom:28px; display:flex; align-items:baseline; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+  .chap-head{margin-bottom:32px;}
   .chap-num{
     font-family:var(--mono); font-size:11px; color:var(--red-bright);
     letter-spacing:0.15em; margin-bottom:10px; text-transform:uppercase;
@@ -199,12 +237,12 @@
     color:var(--bone); line-height:1.1;
   }
   .chap-kicker{font-size:14px; color:var(--bone-dim); margin-top:10px; max-width:52ch;}
-  .chap-totals{
-    font-family:var(--mono); font-size:11px; letter-spacing:0.04em; color:var(--bone-faint);
-    white-space:nowrap; text-align:right;
-  }
-  .chap-totals b{color:var(--red-bright); font-weight:600;}
 
+  h3.sub{
+    font-family:var(--display); font-weight:600; text-transform:uppercase;
+    font-size:14px; letter-spacing:0.08em; color:var(--red-bright);
+    margin:30px 0 10px;
+  }
   p{font-size:15.5px; color:var(--bone); margin:0 0 14px;}
   p.dim{color:var(--bone-dim); font-size:14.5px;}
   strong{color:#fff; font-weight:700;}
@@ -219,9 +257,11 @@
     font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em;
     color:var(--red-bright); text-transform:uppercase; margin-bottom:6px; display:block;
   }
-  .callout p{margin:0; font-size:15px; color:var(--bone-dim); line-height:1.55; font-style:italic;}
-  .callout cite{display:block; margin-top:8px; font-style:normal; font-family:var(--mono); font-size:11px; color:var(--bone-faint);}
+  .callout p{margin:0; font-size:15px; color:var(--bone-dim); line-height:1.55;}
 
+  /* ==========================================================
+     SCROLL REVEAL — só opacity + transform, disparado 1x via IO
+     ========================================================== */
   [data-reveal]{
     opacity:0; transform:translateY(18px);
     transition:opacity var(--d-slow) var(--ease-soft), transform var(--d-slow) var(--ease-soft);
@@ -229,34 +269,11 @@
   }
   [data-reveal].in{opacity:1; transform:none;}
 
-  /* ===================== EXERCISE TABLE (card-list) ===================== */
-  .ex-list{display:flex; flex-direction:column; gap:8px; margin:18px 0 0;}
-  .ex-row{
-    display:grid; grid-template-columns:1fr 56px 56px; gap:6px;
-    background:var(--bg-card); border:1px solid var(--line); border-radius:8px;
-    padding:13px 14px; align-items:center;
-    transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease);
-  }
-  .ex-row:active{transform:scale(0.98);}
-  @media (hover:hover){ .ex-row:hover{border-color:var(--line-strong);} }
-  .ex-row.head{
-    background:transparent; border:none; padding:0 14px;
-    font-family:var(--mono); font-size:10px; letter-spacing:0.08em;
-    color:var(--bone-faint); text-transform:uppercase;
-  }
-  .ex-row.head div:not(:first-child){text-align:center;}
-  .ex-name{font-size:13.5px; color:var(--bone); font-weight:600; line-height:1.3;}
-  .ex-num{
-    font-family:var(--mono); font-size:15px; font-weight:700; color:var(--bone);
-    text-align:center;
-  }
-  .ex-num.off{color:var(--bone-faint); font-weight:400; font-size:13px;}
-  .ex-num .lbl-mini{display:none;}
-
-  /* ===================== PROTOCOL STAT STRIP ===================== */
+  /* ===================== STAT CARDS ===================== */
   .stat-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0;}
   .stat{
-    background:var(--bg-card); border:1px solid var(--line); border-radius:8px; padding:14px;
+    background:var(--bg-card); border:1px solid var(--line); border-radius:8px;
+    padding:14px;
     transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease), box-shadow var(--d-med) var(--ease);
   }
   .stat:active{transform:scale(0.97);}
@@ -265,13 +282,166 @@
   .stat .n span{color:var(--red-bright); font-size:14px; font-weight:500;}
   .stat .l{font-size:11.5px; color:var(--bone-faint); letter-spacing:0.03em; margin-top:4px;}
 
-  /* ===================== CTA / FOOTER ===================== */
-  .cta{text-align:center; padding:64px 24px calc(56px + var(--safe-b)); border-top:1px solid var(--line); position:relative; z-index:1;}
-  .cta-title{
-    font-family:var(--title); font-weight:600; font-style:italic;
-    font-size:clamp(22px,6.5vw,30px); letter-spacing:-0.005em; line-height:1.25; margin:0 0 10px;
+  /* ===================== TABLE -> CARD LIST ===================== */
+  .data-list{display:flex; flex-direction:column; gap:8px; margin:18px 0;}
+  .data-row{
+    display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:4px;
+    background:var(--bg-card); border:1px solid var(--line); border-radius:8px;
+    padding:12px 14px; align-items:center;
+    transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease);
   }
-  .cta-title .r{color:var(--red-bright); font-style:italic;}
+  .data-row:not(.head):active{transform:scale(0.98);}
+  @media (hover:hover){ .data-row:not(.head):hover{border-color:var(--line-strong);} }
+  .data-row.head{
+    background:transparent; border:none; padding:0 14px;
+    font-family:var(--mono); font-size:10px; letter-spacing:0.08em;
+    color:var(--bone-faint); text-transform:uppercase;
+  }
+  .data-row .c1{font-size:13.5px; color:var(--bone); font-weight:600;}
+  .data-row .c2,.data-row .c3{font-family:var(--mono); font-size:12.5px; color:var(--bone-dim); text-align:right;}
+  .data-row .c3{color:var(--red-bright);}
+
+  /* ===================== CHIPS ===================== */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0;}
+  .chip{
+    font-size:13px; background:var(--bg-card); border:1px solid var(--line);
+    border-radius:20px; padding:7px 13px; color:var(--bone-dim);
+    transition:transform var(--d-fast) var(--ease-spring), border-color var(--d-med) var(--ease);
+  }
+  .chip:active{transform:scale(0.95);}
+  .chip b{color:var(--bone); font-weight:600;}
+
+  /* ===================== SUPPLEMENTS ===================== */
+  .supp{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:10px;
+    padding:18px; margin:14px 0;
+    transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease), box-shadow var(--d-med) var(--ease);
+  }
+  .supp:active{transform:scale(0.985);}
+  @media (hover:hover){ .supp:hover{transform:translateY(-2px); border-color:var(--line-strong); box-shadow:0 14px 30px -18px rgba(200,16,46,0.45);} }
+  .supp-head{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px;}
+  .supp-name{font-family:var(--display); font-weight:700; letter-spacing:0.02em; font-size:16px; text-transform:uppercase;}
+  .stars{font-family:var(--mono); font-size:14px; letter-spacing:2px; white-space:nowrap;}
+  .stars .on{color:var(--red-bright);}
+  .stars .off{color:var(--line-strong);}
+  .supp p{font-size:14px; color:var(--bone-dim); margin:0;}
+  .supp .dose{
+    margin-top:10px; font-family:var(--mono); font-size:12px; color:var(--bone);
+    background:var(--bg-card2); display:inline-block; padding:4px 9px; border-radius:4px;
+    border:1px solid var(--line);
+  }
+
+  /* ===================== MENU TABS ===================== */
+  .tabs{position:relative; display:flex; gap:8px; margin:20px 0 4px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab-btn{
+    position:relative; z-index:1;
+    flex:0 0 auto; font-family:var(--display); font-weight:600; text-transform:uppercase;
+    font-size:12.5px; letter-spacing:0.06em; padding:10px 16px; border-radius:8px;
+    background:transparent; border:1px solid var(--line); color:var(--bone-dim);
+    cursor:pointer; -webkit-appearance:none; appearance:none;
+    transition:color var(--d-med) var(--ease), border-color var(--d-med) var(--ease), transform var(--d-fast) var(--ease-spring);
+  }
+  .tab-btn:active{transform:scale(0.95);}
+  .tab-btn.active{border-color:transparent; color:#fff;}
+  .tab-indicator{
+    position:absolute; top:0; left:0; height:100%;
+    background:var(--red-deep); border:1px solid var(--red-dim); border-radius:8px;
+    width:0; transform:translateX(0); opacity:0; z-index:0;
+    transition:transform var(--d-med) var(--ease), width var(--d-med) var(--ease), opacity var(--d-fast) var(--ease);
+  }
+  .tab-indicator.ready{opacity:1;}
+
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block; animation:panelIn var(--d-slow) var(--ease-soft);}
+  @keyframes panelIn{ from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:none;} }
+
+  .menu-meta{display:flex; gap:10px; margin:16px 0; flex-wrap:wrap;}
+  .menu-meta .m{
+    font-family:var(--mono); font-size:12px; color:var(--bone-dim);
+    border:1px solid var(--line); border-radius:6px; padding:6px 10px;
+  }
+  .menu-meta .m b{color:var(--red-bright);}
+
+  .meal{border-left:2px solid var(--line); padding:2px 0 18px 16px; position:relative; margin-left:4px;}
+  .meal::before{
+    content:""; position:absolute; left:-5px; top:4px; width:8px; height:8px;
+    background:var(--red); border-radius:50%; box-shadow:0 0 0 3px var(--bg-alt);
+    animation:pulse-dot 2.6s var(--ease) infinite;
+  }
+  @keyframes pulse-dot{
+    0%,100%{transform:scale(1); box-shadow:0 0 0 3px var(--bg-alt), 0 0 0 0 rgba(200,16,46,0.5);}
+    50%{transform:scale(1.15); box-shadow:0 0 0 3px var(--bg-alt), 0 0 0 5px rgba(200,16,46,0);}
+  }
+  @media (prefers-reduced-motion: reduce){ .meal::before{animation:none;} }
+  .meal-time{font-family:var(--mono); font-size:11.5px; color:var(--red-bright); letter-spacing:0.05em;}
+  .meal-name{font-family:var(--display); font-weight:600; text-transform:uppercase; font-size:14px; margin:2px 0 4px; color:var(--bone);}
+  .meal-food{font-size:14px; color:var(--bone-dim); margin-bottom:4px;}
+  .meal-macro{font-family:var(--mono); font-size:11px; color:var(--bone-faint);}
+
+  /* ==========================================================
+     ACCORDION — reescrito sem <details> nativo.
+     Anima grid-template-rows (0fr -> 1fr): suave em Safari/iOS,
+     sem medir alturas via JS e sem "pulos" de layout.
+     ========================================================== */
+  .err{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:10px;
+    margin-bottom:10px; overflow:hidden;
+    transition:border-color var(--d-med) var(--ease);
+  }
+  .err[data-open="true"]{border-color:var(--line-strong);}
+  .err-summary{
+    width:100%; cursor:pointer; padding:14px 16px;
+    display:flex; align-items:center; gap:12px; text-align:left;
+    font-family:var(--display); font-weight:600; font-size:14px; color:var(--bone);
+    text-transform:uppercase; letter-spacing:0.02em;
+    transition:background var(--d-fast) var(--ease);
+  }
+  .err-summary:active{background:rgba(255,255,255,0.04); transform:scale(0.995);}
+  .err-summary .idx{font-family:var(--mono); color:var(--red-bright); font-size:13px; flex:0 0 auto;}
+  .err-summary .chev{
+    margin-left:auto; font-family:var(--mono); color:var(--bone-faint);
+    transition:transform var(--d-med) var(--ease), color var(--d-med) var(--ease); flex:0 0 auto;
+  }
+  .err[data-open="true"] .err-summary .chev{transform:rotate(45deg); color:var(--red-bright);}
+  .err-collapse{
+    display:grid; grid-template-rows:0fr;
+    transition:grid-template-rows var(--d-slow) var(--ease-soft);
+  }
+  .err[data-open="true"] .err-collapse{grid-template-rows:1fr;}
+  .err-body{overflow:hidden; min-height:0; padding:0 16px 16px 44px; font-size:14px; color:var(--bone-dim);}
+
+  /* ===================== HIERARCHY ===================== */
+  .hier{display:flex; flex-direction:column; gap:10px; margin:20px 0;}
+  .hier-item{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:8px;
+    padding:14px 16px; display:flex; gap:14px; align-items:flex-start;
+    position:relative;
+    transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease);
+  }
+  .hier-item:active{transform:scale(0.98);}
+  @media (hover:hover){ .hier-item:hover{transform:translateX(3px); border-color:var(--line-strong);} }
+  .hier-item::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--rank-color,var(--line));}
+  .hier-rank{font-family:var(--mono); font-weight:700; font-size:20px; color:var(--rank-color,var(--bone-dim)); flex:0 0 30px;}
+  .hier-txt .t{font-family:var(--display); font-weight:600; text-transform:uppercase; font-size:13.5px; letter-spacing:0.03em; color:var(--bone);}
+  .hier-txt .d{font-size:13px; color:var(--bone-dim); margin-top:3px;}
+
+  /* ===================== REFERENCES ===================== */
+  .refs{font-family:var(--mono); font-size:11.5px; color:var(--bone-faint); line-height:1.8;}
+  .refs .r{margin-bottom:10px; padding-left:22px; position:relative;}
+  .refs .r span{position:absolute; left:0; color:var(--red-bright);}
+
+  /* ===================== CTA / FOOTER ===================== */
+  .cta{
+    text-align:center; padding:64px 24px calc(56px + var(--safe-b));
+    border-top:1px solid var(--line);
+    position:relative; z-index:1;
+  }
+  .cta-title{
+    font-family:var(--display); font-weight:700; text-transform:uppercase;
+    font-size:clamp(22px,6.5vw,30px); letter-spacing:0.02em; line-height:1.25; margin:0 0 10px;
+  }
+  .cta-title .r{color:var(--red-bright);}
   .cta-sub{font-family:var(--mono); font-size:12px; letter-spacing:0.15em; color:var(--bone-faint); text-transform:uppercase;}
 
   .totop{
@@ -285,7 +455,7 @@
   .totop.show{opacity:1; pointer-events:auto; transform:none;}
   .totop:active{transform:scale(0.88);}
 
-  @media (min-width:600px){ .stat-row{grid-template-columns:repeat(4,1fr);} }
+  @media (min-width:600px){ .stat-row{grid-template-columns:repeat(3,1fr);} }
 </style>
 </head>
 <body>
@@ -302,144 +472,404 @@
     <div class="topnav-mark">Sacrifício</div>
     <div class="topnav-scroll" id="navScroll">
       <span class="pill-indicator" id="pillIndicator"></span>
-      <a class="pill" data-target="protocol" href="#protocol">Protocolo</a>
-      <a class="pill" data-target="upper1" href="#upper1">Upper 1</a>
-      <a class="pill" data-target="lower1" href="#lower1">Lower 1</a>
-      <a class="pill" data-target="upper2" href="#upper2">Upper 2</a>
-      <a class="pill" data-target="lower2" href="#lower2">Lower 2</a>
+      <a class="pill" data-target="cal" href="#cal">I · Calorias</a>
+      <a class="pill" data-target="protein" href="#protein">II · Proteína</a>
+      <a class="pill" data-target="carb" href="#carb">III · Carbo</a>
+      <a class="pill" data-target="fat" href="#fat">IV · Gordura</a>
+      <a class="pill" data-target="supp" href="#supp">V · Suplementos</a>
+      <a class="pill" data-target="menus" href="#menus">VI · Cardápios</a>
+      <a class="pill" data-target="errors" href="#errors">VII · Erros</a>
+      <a class="pill" data-target="hier" href="#hier">VIII · Hierarquia</a>
     </div>
   </div>
 </nav>
 
 <!-- ===================== HERO ===================== -->
 <header class="hero">
-  <p class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Sacrifício — Upper/Lower</p>
-  <h1 class="hero-title">Top set define o limite. <em>Back off</em> constrói o volume.</h1>
-  <p class="hero-lede">Quatro dias, uma lógica só: uma série de esforço máximo, seguida de séries de repetição a 80% da carga válida — controle de intensidade sem abrir mão de volume.</p>
-  <p class="hero-meta">4 dias<span class="sep">·</span>31 exercícios<span class="sep">·</span>top set + back off</p>
+  <p class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Sacrifício — guia de nutrição</p>
+  <h1 class="hero-title">O treino manda o sinal. A <em>dieta</em> decide a resposta.</h1>
+  <p class="hero-lede">Nutrição para performance, direto ao ponto. Cada recomendação aqui tem respaldo em estudo revisado por pares — nada de modismo de rede social.</p>
+  <p class="hero-meta">VIII capítulos<span class="sep">·</span>13 estudos citados<span class="sep">·</span>~12 min de leitura</p>
 </header>
 <div class="jag"></div>
 
 <main class="wrap">
 
-  <!-- ===================== PROTOCOLO ===================== -->
-  <section id="protocol">
+  <!-- ===================== INTRO ===================== -->
+  <section id="intro">
     <div class="chap-head" data-reveal>
-      <div>
-        <div class="chap-num">PROTOCOLO</div>
-        <h2 class="chap-title">Como o treino funciona</h2>
-        <p class="chap-kicker">A estrutura por trás de cada um dos 4 dias</p>
-      </div>
+      <div class="chap-num">ABERTURA</div>
+      <h2 class="chap-title">Por que sem dieta não funciona</h2>
     </div>
 
-    <p>O treino é dividido em <strong>4 dias diferentes</strong>: Upper 1, Lower 1, Upper 2 e Lower 2 — parte superior e inferior do corpo, cada uma trabalhada duas vezes por ciclo.</p>
+    <p>A maioria das pessoas que treina regularmente e ainda assim não vê resultado está cometendo erros na alimentação. Não porque come coisas ruins, mas porque não compreende o que o corpo realmente precisa para mudar de forma consistente e mensurável.</p>
 
-    <p>Cada exercício é composto por um determinado número de <strong>séries válidas (top set)</strong> mais, quando indicado, <strong>séries back off</strong> — equivalentes a 80% da carga válida ou do top set. O top set é onde a intensidade é máxima; o back off acumula volume extra sem levar a fadiga a um patamar que comprometa o próximo exercício.</p>
+    <p>O treino funciona como um sinal: ele quebra fibras musculares e informa ao organismo que é necessário se adaptar, ficar mais forte, mais resistente. Mas quem executa essa adaptação é a comida. Sem os nutrientes certos, nas quantidades certas, o sinal do treino é enviado mas nunca processado — como mandar uma mensagem urgente sem sinal no celular.</p>
 
     <div class="callout" data-reveal>
-      <span class="lbl">Princípio</span>
-      <p>"In order for something to be obtained, something of equal value must be lost."</p>
-      <cite>— Princípio da equivalência, Sacrifício</cite>
+      <span class="lbl">A ciência é clara</span>
+      <p>A combinação de ingestão adequada de proteína com treino resistido é, de longe, a estratégia mais eficaz para promover hipertrofia muscular e remodelação corporal. Um sem o outro entrega, na melhor das hipóteses, metade do resultado. Na pior, nenhum — com perda de massa magra junto com a gordura.</p>
+    </div>
+
+    <p class="dim">Este guia traduz décadas de pesquisa em nutrição esportiva para uma linguagem direta e aplicável. Cada recomendação tem respaldo em estudos revisados por pares — não em modismos das redes sociais.</p>
+  </section>
+
+  <!-- ===================== I · CALORIAS ===================== -->
+  <section id="cal" class="alt">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">CAPÍTULO I</div>
+      <h2 class="chap-title">Calorias</h2>
+      <p class="chap-kicker">O termostato do corpo — entendendo o balanço energético</p>
+    </div>
+
+    <p>Antes de pensar em qualquer alimento específico — integral, orgânico, com ou sem glúten — é preciso dominar um conceito fundamental: o <strong>balanço calórico</strong>. É a lei física que governa a composição corporal. Não existe dieta que burle essa equação.</p>
+
+    <h3 class="sub">O que é TDEE</h3>
+    <p>TDEE (Gasto Energético Total Diário) é a quantidade de calorias que seu corpo queima em 24 horas, considerando metabolismo basal, atividade física e o efeito térmico dos alimentos.</p>
+
+    <div class="callout" data-reveal>
+      <span class="lbl">Fórmula prática</span>
+      <p>Para pessoas moderadamente ativas (3–5x por semana): <strong>peso corporal (kg) × 33 = calorias de manutenção</strong>. Exemplo: 80kg × 33 = 2.640 kcal/dia.</p>
+    </div>
+
+    <h3 class="sub">Por que não cortar demais</h3>
+    <p>Déficits abaixo de 500 kcal/dia disparam mecanismos de defesa: redução do metabolismo basal, aumento do cortisol e catabolismo muscular. Você perde peso na balança, mas grande parte é músculo — resultando em corpo mais mole, metabolismo mais lento e efeito rebote quase inevitável.</p>
+
+    <p class="dim">Estudos de 2024 confirmam que déficits moderados de 300–500 kcal/dia preservam significativamente melhor a massa muscular durante o emagrecimento, especialmente combinados com treino resistido e proteína adequada.</p>
+
+    <h3 class="sub">Ajuste calórico por objetivo</h3>
+    <div class="data-list">
+      <div class="data-row head"><div>Objetivo</div><div style="text-align:right">Ajuste</div><div style="text-align:right">80kg</div></div>
+      <div class="data-row" data-reveal><div class="c1">Emagrecimento</div><div class="c2">−300 a −500 kcal</div><div class="c3">2.100–2.300</div></div>
+      <div class="data-row" data-reveal><div class="c1">Manutenção</div><div class="c2">sem ajuste</div><div class="c3">~2.640</div></div>
+      <div class="data-row" data-reveal><div class="c1">Ganho de massa</div><div class="c2">+200 a +400 kcal</div><div class="c3">2.840–3.040</div></div>
+      <div class="data-row" data-reveal><div class="c1">Bulk agressivo</div><div class="c2">+400 a +600 kcal</div><div class="c3">3.040–3.240</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== II · PROTEÍNA ===================== -->
+  <section id="protein">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">CAPÍTULO II</div>
+      <h2 class="chap-title">Proteína</h2>
+      <p class="chap-kicker">O tijolo que constrói o músculo</p>
+    </div>
+
+    <p>Se você pudesse fazer apenas uma coisa certa na alimentação, seria consumir proteína suficiente. Ela é indispensável tanto para construir músculo no ganho de massa quanto para preservar massa magra durante o emagrecimento.</p>
+
+    <div class="stat-row">
+      <div class="stat" data-reveal><div class="n">1,6<span>–2,0g/kg</span></div><div class="l">Hipertrofia / dia</div></div>
+      <div class="stat" data-reveal><div class="n">1,8<span>–2,2g/kg</span></div><div class="l">Cutting / preservação</div></div>
+    </div>
+
+    <p>Uma revisão sistemática publicada na <em>Nutrition Reviews</em> mostrou que os benefícios para hipertrofia começam a saturar acima de ~2,0g/kg/dia. Consumir mais não acelera o ganho — o excesso é oxidado como energia.</p>
+
+    <h3 class="sub">Distribuição ao longo do dia</h3>
+    <p>O corpo utiliza de forma ótima cerca de <strong>0,4g/kg por refeição</strong> para síntese proteica — ~32g para 80kg. Distribuir em 4–5 refeições/dia maximiza a janela de síntese muscular.</p>
+
+    <div class="callout" data-reveal>
+      <span class="lbl">Exemplo prático — 80kg</span>
+      <p>Meta: 80 × 1,8 = <strong>144g/dia</strong>, em 4 refeições de ~36g. Equivale a: peito de frango 100g (~23g), atum lata (~26g), whey (~25g), ovo grande (~7g), iogurte grego 170g (~17g).</p>
+    </div>
+
+    <h3 class="sub">Melhores fontes</h3>
+    <div class="chips">
+      <span class="chip" data-reveal><b>Animais:</b> frango, peixe, ovos, atum, sardinha, iogurte grego</span>
+      <span class="chip" data-reveal><b>Vegetais:</b> feijão, lentilha, grão-de-bico, tofu, edamame</span>
+    </div>
+    <p class="dim">Proteínas vegetais geralmente têm perfil de aminoácidos inferior — veganos precisam combinar fontes para atingir todos os aminoácidos essenciais.</p>
+
+    <h3 class="sub">Proteína no cutting</h3>
+    <p>É o macronutriente mais saciante — facilita manter o déficit sem fome extrema — e tem o maior efeito térmico: o corpo gasta mais energia para digeri-la do que carboidratos ou gorduras.</p>
+  </section>
+
+  <!-- ===================== III · CARBOIDRATO ===================== -->
+  <section id="carb" class="alt">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">CAPÍTULO III</div>
+      <h2 class="chap-title">Carboidrato</h2>
+      <p class="chap-kicker">O combustível que move o treino</p>
+    </div>
+
+    <p>Poucas coisas causam mais confusão do que o carboidrato. Demonizado por dietas low carb e cetogênicas, a ciência conta uma história bem mais nuançada.</p>
+
+    <h3 class="sub">Glicogênio: por que importa</h3>
+    <p>Carboidratos viram glicose e são armazenados como glicogênio nos músculos e fígado — a fonte de energia preferencial em treinos de alta intensidade. Baixo glicogênio está diretamente associado a fadiga precoce e queda de performance.</p>
+
+    <div class="callout" data-reveal>
+      <span class="lbl">A cadeia do corte de carbo</span>
+      <p>Menos carbo → menos glicogênio → treino pior → menos estímulo → menos hipertrofia. A pessoa culpa "genética" quando na verdade é estratégia equivocada.</p>
+    </div>
+
+    <p class="dim">Um estudo de 2024 na <em>Acta Physiologica</em> mostrou que atrasar o carboidrato pós-treino compromete a capacidade de exercício no dia seguinte, mesmo com o total diário igualado — o timing pós-treino tem relevância real.</p>
+
+    <h3 class="sub">E o carbo à noite?</h3>
+    <p>Não existe evidência robusta de que carboidrato à noite engorde mais. O que determina o acúmulo de gordura é o balanço calórico total, não o horário — mito que não sobrevive ao escrutínio científico.</p>
+
+    <h3 class="sub">Carboidrato por objetivo</h3>
+    <div class="data-list">
+      <div class="data-row head"><div>Objetivo</div><div style="text-align:right">g/kg</div><div style="text-align:right">80kg</div></div>
+      <div class="data-row" data-reveal><div class="c1">Emagrecimento</div><div class="c2">2–3g/kg</div><div class="c3">160–240g</div></div>
+      <div class="data-row" data-reveal><div class="c1">Manutenção</div><div class="c2">3–4g/kg</div><div class="c3">240–320g</div></div>
+      <div class="data-row" data-reveal><div class="c1">Hipertrofia</div><div class="c2">4–5g/kg</div><div class="c3">320–400g</div></div>
+      <div class="data-row" data-reveal><div class="c1">Alta performance</div><div class="c2">5–7g/kg</div><div class="c3">400–560g</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== IV · GORDURA ===================== -->
+  <section id="fat">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">CAPÍTULO IV</div>
+      <h2 class="chap-title">Gordura</h2>
+      <p class="chap-kicker">Hormônios, saúde e desempenho</p>
+    </div>
+
+    <p>A gordura alimentar é o macronutriente mais perseguido nas últimas décadas. A ciência moderna revisou boa parte das conclusões dos anos 80–90.</p>
+
+    <h3 class="sub">Por que é essencial</h3>
+    <p>Precursora de hormônios esteroidais (incluindo testosterona), essencial para absorção das vitaminas A, D, E e K, componente estrutural de toda membrana celular e fonte de ácidos graxos que o corpo não sintetiza.</p>
+
+    <div class="callout" data-reveal>
+      <span class="lbl">Gordura e testosterona</span>
+      <p>Dietas muito restritas em gordura estão associadas a reduções significativas de testosterona. Manter gordura em pelo menos <strong>20–25% das calorias totais</strong> preserva o ambiente hormonal favorável ao crescimento muscular.</p>
     </div>
 
     <div class="stat-row">
-      <div class="stat" data-reveal><div class="n">2<span>×</span></div><div class="l">Upper por ciclo</div></div>
-      <div class="stat" data-reveal><div class="n">2<span>×</span></div><div class="l">Lower por ciclo</div></div>
-      <div class="stat" data-reveal><div class="n">80<span>%</span></div><div class="l">Carga do back off</div></div>
-      <div class="stat" data-reveal><div class="n">31</div><div class="l">Exercícios no total</div></div>
+      <div class="stat" data-reveal><div class="n">0,8<span>–1,0g/kg</span></div><div class="l">Recomendação diária</div></div>
+      <div class="stat" data-reveal><div class="n">25<span>–30%</span></div><div class="l">Das calorias totais</div></div>
     </div>
 
-    <p class="dim">Nas tabelas abaixo, top set e back off mostram o número de séries — não a carga. Ajuste o peso a cada dia de treino com base na performance da série anterior.</p>
+    <h3 class="sub">Boas vs ruins</h3>
+    <div class="chips">
+      <span class="chip" data-reveal><b>Priorize:</b> azeite, abacate, castanhas, amêndoas, chia, linhaça, peixes gordurosos</span>
+      <span class="chip" data-reveal><b>Limite:</b> embutidos, fast food</span>
+      <span class="chip" data-reveal><b>Evite:</b> gorduras trans artificiais</span>
+    </div>
+
+    <h3 class="sub">Ômega-3</h3>
+    <p>EPA e DHA têm efeito anti-inflamatório relevante, beneficiando a recuperação muscular. Suplementação de 1–3g/dia tem respaldo científico razoável para atletas.</p>
   </section>
 
-  <!-- ===================== UPPER 1 ===================== -->
-  <section id="upper1" class="alt">
+  <!-- ===================== V · SUPLEMENTOS ===================== -->
+  <section id="supp" class="alt">
     <div class="chap-head" data-reveal>
-      <div>
-        <div class="chap-num">DIA I</div>
-        <h2 class="chap-title">Upper 1</h2>
-      </div>
-      <div class="chap-totals">8 exercícios<br><b>18</b> séries totais</div>
+      <div class="chap-num">CAPÍTULO V</div>
+      <h2 class="chap-title">Suplementos</h2>
+      <p class="chap-kicker">O que realmente funciona</p>
     </div>
 
-    <div class="ex-list">
-      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Puxada Alta Triângulo</div><div class="ex-num">2</div><div class="ex-num">1</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Remada Peito Apoiado (ou Polia)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Encolhimento</div><div class="ex-num">1</div><div class="ex-num">1</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Supino Reto (Maq/Livre/Halter)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Desenvolvimento Halter (Neutra)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Elevação Lat. Polia (por trás)</div><div class="ex-num">2</div><div class="ex-num">1</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Rosca Direta (atrás da polia)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Tríceps Szandor</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-    </div>
-  </section>
+    <p>O mercado de suplementos é um dos mais lucrativos do mundo — e um dos que mais explora a desinformação. Este capítulo filtra o ruído.</p>
 
-  <!-- ===================== LOWER 1 ===================== -->
-  <section id="lower1">
-    <div class="chap-head" data-reveal>
-      <div>
-        <div class="chap-num">DIA II</div>
-        <h2 class="chap-title">Lower 1</h2>
-      </div>
-      <div class="chap-totals">8 exercícios<br><b>16</b> séries totais</div>
+    <div class="callout" data-reveal>
+      <span class="lbl">Regra de ouro</span>
+      <p>Suplemento complementa uma alimentação já bem estruturada. Nenhum substitui calorias adequadas, proteína suficiente ou treino consistente.</p>
     </div>
 
-    <div class="ex-list">
-      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Leg Press</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Stiff</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Extensora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Mesa Flexora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Cadeira Adutora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Elevação Pélvica</div><div class="ex-num">1</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Abs Supra (Polia)</div><div class="ex-num">3</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Panturrilha em pé (Smith)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-    </div>
-  </section>
-
-  <!-- ===================== UPPER 2 ===================== -->
-  <section id="upper2" class="alt">
-    <div class="chap-head" data-reveal>
-      <div>
-        <div class="chap-num">DIA III</div>
-        <h2 class="chap-title">Upper 2</h2>
-      </div>
-      <div class="chap-totals">8 exercícios<br><b>17</b> séries totais</div>
+    <div class="supp" data-reveal>
+      <div class="supp-head"><span class="supp-name">Whey Protein</span><span class="stars"><span class="on">★★★★★</span></span></div>
+      <p>Não é mágica, é praticidade. Alta biodisponibilidade e perfil completo de aminoácidos. Solução prática quando é difícil bater a meta de proteína só com comida.</p>
+      <span class="dose">1 dose ≈ 25g proteína</span>
     </div>
 
-    <div class="ex-list">
-      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Fly (Peck Deck)</div><div class="ex-num">2</div><div class="ex-num">1</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Supino Inclinado Halter</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Puxada Unilateral</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Remada Peito Apoiado (ou Polia)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Encolhimento</div><div class="ex-num">1</div><div class="ex-num">1</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Elevação Lateral Halter</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Rosca Scott (Halter)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Tríceps Francês (W ou Caneleira)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+    <div class="supp" data-reveal>
+      <div class="supp-head"><span class="supp-name">Creatina Monohidratada</span><span class="stars"><span class="on">★★★★★</span></span></div>
+      <p>O suplemento mais estudado da história da nutrição esportiva. Meta-análise de 2024 (23 estudos randomizados) confirmou aumento significativo de força combinada com treino resistido.</p>
+      <span class="dose">3–5g/dia · todos os dias · sem loading</span>
+    </div>
+
+    <div class="supp" data-reveal>
+      <div class="supp-head"><span class="supp-name">Cafeína</span><span class="stars"><span class="on">★★★★</span><span class="off">★</span></span></div>
+      <p>Melhora foco, reduz percepção de esforço e aumenta performance. Tolerância se desenvolve com uso diário — considere ciclar.</p>
+      <span class="dose">3–6mg/kg · 30–45min pré-treino (240–480mg p/ 80kg)</span>
+    </div>
+
+    <div class="supp" data-reveal>
+      <div class="supp-head"><span class="supp-name">Ômega-3</span><span class="stars"><span class="on">★★★</span><span class="off">★★</span></span></div>
+      <p>Evidências crescentes para redução de inflamação e recuperação. Faz sentido para quem não come peixe gorduroso regularmente.</p>
+      <span class="dose">1–3g/dia EPA+DHA</span>
+    </div>
+
+    <div class="supp" data-reveal>
+      <div class="supp-head"><span class="supp-name">BCAA</span><span class="stars"><span class="on">★★</span><span class="off">★★★</span></span></div>
+      <p>Pouco justificado para quem já ingere proteína suficiente — a proteína completa já fornece todos os BCAAs necessários.</p>
+    </div>
+
+    <div class="supp" data-reveal>
+      <div class="supp-head"><span class="supp-name">Termogênicos / pré-treinos</span><span class="stars"><span class="on">★</span><span class="off">★★★★</span></span></div>
+      <p>O ativo principal costuma ser cafeína pura, disponível por uma fração do preço. Os demais ingredientes têm evidências fracas ou inconsistentes.</p>
     </div>
   </section>
 
-  <!-- ===================== LOWER 2 ===================== -->
-  <section id="lower2">
+  <!-- ===================== VI · CARDÁPIOS ===================== -->
+  <section id="menus">
     <div class="chap-head" data-reveal>
-      <div>
-        <div class="chap-num">DIA IV</div>
-        <h2 class="chap-title">Lower 2</h2>
-      </div>
-      <div class="chap-totals">7 exercícios<br><b>14</b> séries totais</div>
+      <div class="chap-num">CAPÍTULO VI</div>
+      <h2 class="chap-title">Cardápios</h2>
+      <p class="chap-kicker">Exemplos práticos por objetivo — modelo para 80kg, ajuste proporcionalmente ao seu peso</p>
     </div>
 
-    <div class="ex-list">
-      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Deadlift (Terra)</div><div class="ex-num">1</div><div class="ex-num">1</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Hack Squat</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Cadeira Flexora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Extensora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Cadeira Adutora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Elevação Pélvica</div><div class="ex-num">1</div><div class="ex-num off">—</div></div>
-      <div class="ex-row" data-reveal><div class="ex-name">Abs Supra</div><div class="ex-num">3</div><div class="ex-num off">—</div></div>
+    <div class="callout" data-reveal>
+      <span class="lbl">Flexibilidade é chave</span>
+      <p>Não existe alimento proibido — existe o que cabe ou não na sua meta calórica. Um cardápio que você segue por meses supera qualquer cardápio "perfeito" abandonado em duas semanas.</p>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <span class="tab-indicator" id="tabIndicator"></span>
+      <button class="tab-btn active" data-tab="t-emagrecimento">Emagrecimento</button>
+      <button class="tab-btn" data-tab="t-manutencao">Manutenção</button>
+      <button class="tab-btn" data-tab="t-hipertrofia">Hipertrofia</button>
+    </div>
+
+    <!-- EMAGRECIMENTO -->
+    <div class="tab-panel active" id="t-emagrecimento">
+      <div class="menu-meta">
+        <div class="m">Calorias: <b>~2.200 kcal</b></div>
+        <div class="m">Proteína: <b>146g</b></div>
+      </div>
+      <div class="meal"><div class="meal-time">07:00 · Café da manhã</div><div class="meal-name">Início do dia</div><div class="meal-food">3 ovos mexidos com azeite + 1 fatia de pão integral + 1 banana pequena + café sem açúcar</div><div class="meal-macro">~25g prot · ~35g carb · ~12g gord</div></div>
+      <div class="meal"><div class="meal-time">10:00 · Lanche da manhã</div><div class="meal-name">Reforço</div><div class="meal-food">Iogurte grego natural 170g + 1 colher de pasta de amendoim + 1 maçã</div><div class="meal-macro">~18g prot · ~28g carb · ~9g gord</div></div>
+      <div class="meal"><div class="meal-time">12:30 · Almoço</div><div class="meal-name">Base do dia</div><div class="meal-food">Frango grelhado 150g + arroz branco 3 colheres + salada verde + azeite + limão</div><div class="meal-macro">~38g prot · ~45g carb · ~8g gord</div></div>
+      <div class="meal"><div class="meal-time">16:00 · Pré-treino</div><div class="meal-name">Combustível</div><div class="meal-food">Batata doce 150g + atum em lata escorrido</div><div class="meal-macro">~28g prot · ~32g carb · ~3g gord</div></div>
+      <div class="meal"><div class="meal-time">19:00 · Pós-treino</div><div class="meal-name">Recuperação</div><div class="meal-food">1 dose de whey com água ou leite desnatado + 1 banana</div><div class="meal-macro">~27g prot · ~30g carb · ~2g gord</div></div>
+      <div class="meal"><div class="meal-time">20:30 · Jantar</div><div class="meal-name">Fechamento</div><div class="meal-food">Peixe grelhado 120g + legumes refogados + azeite</div><div class="meal-macro">~28g prot · ~15g carb · ~10g gord</div></div>
+      <div class="meal"><div class="meal-time">22:00 · Ceia (opcional)</div><div class="meal-name">Síntese noturna</div><div class="meal-food">Iogurte grego + canela a gosto</div><div class="meal-macro">~10g prot · ~8g carb · ~0g gord</div></div>
+    </div>
+
+    <!-- MANUTENÇÃO -->
+    <div class="tab-panel" id="t-manutencao">
+      <div class="menu-meta">
+        <div class="m">Calorias: <b>~2.640 kcal</b></div>
+        <div class="m">Proteína: <b>180g</b></div>
+      </div>
+      <div class="meal"><div class="meal-time">07:00 · Café da manhã</div><div class="meal-name">Início do dia</div><div class="meal-food">3 ovos + 2 fatias de pão integral + queijo cottage 100g + 1 fruta + café</div><div class="meal-macro">~32g prot · ~50g carb · ~12g gord</div></div>
+      <div class="meal"><div class="meal-time">10:00 · Lanche da manhã</div><div class="meal-name">Reforço</div><div class="meal-food">Iogurte grego + castanhas 20g + 1 fruta</div><div class="meal-macro">~17g prot · ~25g carb · ~8g gord</div></div>
+      <div class="meal"><div class="meal-time">12:30 · Almoço</div><div class="meal-name">Base do dia</div><div class="meal-food">Frango ou peixe 170g + arroz 4 colheres + feijão 1 concha + salada + azeite</div><div class="meal-macro">~45g prot · ~60g carb · ~9g gord</div></div>
+      <div class="meal"><div class="meal-time">16:00 · Pré-treino</div><div class="meal-name">Combustível</div><div class="meal-food">Batata doce 120g + frango 100g ou atum</div><div class="meal-macro">~28g prot · ~30g carb · ~4g gord</div></div>
+      <div class="meal"><div class="meal-time">19:00 · Pós-treino</div><div class="meal-name">Recuperação</div><div class="meal-food">Whey protein + banana ou fruta de preferência</div><div class="meal-macro">~27g prot · ~28g carb · ~2g gord</div></div>
+      <div class="meal"><div class="meal-time">20:30 · Jantar</div><div class="meal-name">Fechamento</div><div class="meal-food">Carne vermelha magra 150g ou 4 ovos + arroz 3 colheres + legumes</div><div class="meal-macro">~38g prot · ~40g carb · ~10g gord</div></div>
+      <div class="meal"><div class="meal-time">22:00 · Ceia</div><div class="meal-name">Síntese noturna</div><div class="meal-food">Iogurte grego + mix de sementes ou pasta de amendoim 20g</div><div class="meal-macro">~15g prot · ~12g carb · ~8g gord</div></div>
+    </div>
+
+    <!-- HIPERTROFIA -->
+    <div class="tab-panel" id="t-hipertrofia">
+      <div class="menu-meta">
+        <div class="m">Calorias: <b>~3.000 kcal</b></div>
+        <div class="m">Proteína: <b>228g</b></div>
+      </div>
+      <div class="meal"><div class="meal-time">07:00 · Café da manhã</div><div class="meal-name">Início do dia</div><div class="meal-food">4 ovos + aveia 80g com leite + banana + fio de mel + café</div><div class="meal-macro">~35g prot · ~75g carb · ~16g gord</div></div>
+      <div class="meal"><div class="meal-time">10:00 · Lanche da manhã</div><div class="meal-name">Reforço</div><div class="meal-food">Iogurte grego 200g + mix de castanhas 30g + 1 fruta</div><div class="meal-macro">~20g prot · ~35g carb · ~14g gord</div></div>
+      <div class="meal"><div class="meal-time">12:30 · Almoço</div><div class="meal-name">Base do dia</div><div class="meal-food">Frango 200g + arroz 5 colheres + feijão 2 conchas + salada + azeite</div><div class="meal-macro">~50g prot · ~80g carb · ~10g gord</div></div>
+      <div class="meal"><div class="meal-time">15:30 · Pré-treino</div><div class="meal-name">Combustível</div><div class="meal-food">Arroz 4 colheres + carne vermelha magra 150g + legumes refogados</div><div class="meal-macro">~40g prot · ~65g carb · ~10g gord</div></div>
+      <div class="meal"><div class="meal-time">18:30 · Pós-treino</div><div class="meal-name">Recuperação</div><div class="meal-food">Whey + 1 fruta + aveia 40g com água ou leite</div><div class="meal-macro">~28g prot · ~55g carb · ~4g gord</div></div>
+      <div class="meal"><div class="meal-time">20:00 · Jantar</div><div class="meal-name">Fechamento</div><div class="meal-food">Macarrão integral 80g + carne moída patinho 150g + molho de tomate + parmesão</div><div class="meal-macro">~35g prot · ~65g carb · ~12g gord</div></div>
+      <div class="meal"><div class="meal-time">22:00 · Ceia</div><div class="meal-name">Síntese noturna</div><div class="meal-food">Iogurte grego 200g + pasta de amendoim 30g + opcional 1 fatia de pão integral</div><div class="meal-macro">~20g prot · ~25g carb · ~10g gord</div></div>
+    </div>
+
+    <h3 class="sub">Pré e pós-treino</h3>
+    <p class="dim">Pré-treino: carboidratos de fácil digestão 60–90min antes. Pós-treino: proteína + carbo em até 2h acelera a recuperação e repõe o glicogênio — não precisa ser whey, qualquer combinação de proteína + carbo funciona.</p>
+  </section>
+
+  <!-- ===================== VII · ERROS ===================== -->
+  <section id="errors" class="alt">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">CAPÍTULO VII</div>
+      <h2 class="chap-title">Os erros que travam seu resultado</h2>
+      <p class="chap-kicker">Toque em cada item para expandir</p>
+    </div>
+
+    <div class="err" data-open="true" data-reveal>
+      <button class="err-summary" aria-expanded="true" aria-controls="err-body-1">
+        <span class="idx">01</span><span>Subestimar a proteína</span><span class="chev">+</span>
+      </button>
+      <div class="err-collapse" id="err-collapse-1">
+        <div class="err-body" id="err-body-1">A maioria acha que come bastante proteína, mas come metade do necessário. Um peito de frango médio tem ~30g — para bater 144g/dia (80kg), seriam quase 5 peitos só de frango. Pese e registre a comida por pelo menos 7 dias antes de confiar no "achômetro".</div>
+      </div>
+    </div>
+
+    <div class="err" data-open="false" data-reveal>
+      <button class="err-summary" aria-expanded="false" aria-controls="err-body-2">
+        <span class="idx">02</span><span>Déficit calórico excessivo</span><span class="chev">+</span>
+      </button>
+      <div class="err-collapse" id="err-collapse-2">
+        <div class="err-body" id="err-body-2">Comer 800–1.000 kcal/dia não emagrece o dobro de um déficit de 400 kcal. O metabolismo basal cai, o cortisol sobe, o músculo é catabolizado e a aderência vai ao chão. Quando a dieta "termina", o metabolismo ainda está reduzido — efeito rebote quase garantido.</div>
+      </div>
+    </div>
+
+    <div class="err" data-open="false" data-reveal>
+      <button class="err-summary" aria-expanded="false" aria-controls="err-body-3">
+        <span class="idx">03</span><span>Medo do carboidrato</span><span class="chev">+</span>
+      </button>
+      <div class="err-collapse" id="err-collapse-3">
+        <div class="err-body" id="err-body-3">Cortar carbo prejudica o treino. Treino pior = menos estímulo = menos hipertrofia ou mais perda muscular. O carboidrato não é o inimigo — o excesso de calorias totais é. Dá para emagrecer comendo arroz, desde que em déficit calórico.</div>
+      </div>
+    </div>
+
+    <div class="err" data-open="false" data-reveal>
+      <button class="err-summary" aria-expanded="false" aria-controls="err-body-4">
+        <span class="idx">04</span><span>Negligenciar a hidratação</span><span class="chev">+</span>
+      </button>
+      <div class="err-collapse" id="err-collapse-4">
+        <div class="err-body" id="err-body-4">Recomendação: 35ml por kg/dia — para 80kg, 2,8 litros. Desidratação de apenas 2% já reduz a performance em exercícios de força em até 10%. A água é essencial para transporte de nutrientes, síntese proteica e termorregulação.</div>
+      </div>
+    </div>
+
+    <div class="err" data-open="false" data-reveal>
+      <button class="err-summary" aria-expanded="false" aria-controls="err-body-5">
+        <span class="idx">05</span><span>Inconsistência no fim de semana</span><span class="chev">+</span>
+      </button>
+      <div class="err-collapse" id="err-collapse-5">
+        <div class="err-body" id="err-body-5">Déficit de 500 kcal de segunda a sexta (2.500 kcal/semana) compensado com dois dias de excesso de 1.500 kcal cada (3.000 kcal) resulta em superávit semanal líquido de 500 kcal — o oposto do objetivo. Não precisa ser perfeito, mas precisa ser honesto com os números.</div>
+      </div>
+    </div>
+
+    <div class="err" data-open="false" data-reveal>
+      <button class="err-summary" aria-expanded="false" aria-controls="err-body-6">
+        <span class="idx">06</span><span>Trocar comida por suplemento</span><span class="chev">+</span>
+      </button>
+      <div class="err-collapse" id="err-collapse-6">
+        <div class="err-body" id="err-body-6">Whey não substitui frango. Creatina não substitui treino. Termogênico não substitui déficit calórico. A hierarquia é sempre: comida real em quantidades certas → treino consistente → suplementação estratégica.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VIII · HIERARQUIA ===================== -->
+  <section id="hier">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">CAPÍTULO VIII</div>
+      <h2 class="chap-title">A hierarquia do que importa</h2>
+      <p class="chap-kicker">Do que mais move o ponteiro ao que menos move</p>
+    </div>
+
+    <div class="hier">
+      <div class="hier-item" style="--rank-color:#ff3b4e;" data-reveal><div class="hier-rank">1º</div><div class="hier-txt"><div class="t">Calorias totais</div><div class="d">Déficit, manutenção ou superávit — a fundação de qualquer resultado. Sem controle calórico, nenhum outro ajuste funciona de verdade.</div></div></div>
+      <div class="hier-item" style="--rank-color:#e0475a;" data-reveal><div class="hier-rank">2º</div><div class="hier-txt"><div class="t">Proteína adequada</div><div class="d">1,6 a 2,2g/kg/dia. Constrói músculo, protege massa magra no cutting e aumenta saciedade.</div></div></div>
+      <div class="hier-item" style="--rank-color:#b5525f;" data-reveal><div class="hier-rank">3º</div><div class="hier-txt"><div class="t">Carboidratos e gorduras</div><div class="d">O carbo é combustível do treino; a gordura sustenta hormônios. Distribua o restante das calorias entre os dois.</div></div></div>
+      <div class="hier-item" style="--rank-color:#8a6265;" data-reveal><div class="hier-rank">4º</div><div class="hier-txt"><div class="t">Timing das refeições</div><div class="d">Importa, mas muito menos que os 3 anteriores. Comer proteína pós-treino ajuda, mas não compensa déficits acima.</div></div></div>
+      <div class="hier-item" style="--rank-color:#6f6a60;" data-reveal><div class="hier-rank">5º</div><div class="hier-txt"><div class="t">Suplementação</div><div class="d">A cereja do bolo. Creatina e whey têm boas evidências. O resto é secundário — não substitui comida nem treino.</div></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== REFERÊNCIAS ===================== -->
+  <section id="refs" class="alt">
+    <div class="chap-head" data-reveal>
+      <div class="chap-num">REFERÊNCIAS</div>
+      <h2 class="chap-title">Fontes científicas</h2>
+      <p class="chap-kicker">Todos os estudos citados são publicados em periódicos revisados por pares</p>
+    </div>
+    <div class="refs">
+      <div class="r"><span>01</span>Deldicque, L. (2020). Protein Intake and Exercise-Induced Skeletal Muscle Hypertrophy: An Update. Nutrients, 12(7), 2023.</div>
+      <div class="r"><span>02</span>Tagawa, R. et al. (2021). Dose-response relationship between protein intake and muscle mass increase. Nutrition Reviews, 79(1), 66–75.</div>
+      <div class="r"><span>03</span>Manescu, A.M. et al. (2025). Nutritional Supplements for Muscle Hypertrophy. Nutrients, 17(22), 3603.</div>
+      <div class="r"><span>04</span>Wang, Z. et al. (2024). Effects of Creatine Supplementation and Resistance Training on Muscle Strength Gains. Nutrients, 16(21), 3665.</div>
+      <div class="r"><span>05</span>Zhang, H. et al. (2025). Effects of creatine supplementation on muscle strength gains — meta-analysis. PeerJ, 20380.</div>
+      <div class="r"><span>06</span>Diaz-Lara, J. et al. (2024). Delaying post-exercise carbohydrate intake impairs next-day exercise capacity. Acta Physiologica, 240, e14215.</div>
+      <div class="r"><span>07</span>Memelink, R.G. et al. (2024). Long-term preservation of lean mass after intensive lifestyle intervention. Lifestyle Medicine, 5, e103.</div>
+      <div class="r"><span>08</span>BodySpec Research Team (2024). Losing Fat Without Losing Muscle: Science-Backed Body Recomposition Guide.</div>
+      <div class="r"><span>09</span>Stokes, T. et al. (2018). Role of Dietary Protein for Muscle Hypertrophy with Resistance Training. Nutrients, 10(2), 180.</div>
+      <div class="r"><span>10</span>Moore, D.R. et al. (2009). Ingested protein dose response of muscle and albumin protein synthesis. Am J Clin Nutrition, 89(1), 161–168.</div>
+      <div class="r"><span>11</span>Phillips, S.M. & Van Loon, L.J.C. (2011). Dietary protein for athletes. Journal of Sports Sciences, 29(S1), S29–S38.</div>
+      <div class="r"><span>12</span>Burke, L.M. et al. (2011). Carbohydrates for training and competition. Journal of Sports Sciences, 29(S1), S17–S27.</div>
+      <div class="r"><span>13</span>Helms, E.R. et al. (2014). Dietary protein during caloric restriction in resistance trained lean athletes. Int J Sport Nutr Exerc Metab, 24(2), 127–138.</div>
     </div>
   </section>
 
@@ -447,17 +877,21 @@
 
 <footer class="cta">
   <div class="hero-divider"></div>
-  <p class="cta-title">Quatro dias.<br>Um <span class="r">sacrifício</span> por vez.</p>
-  <p class="cta-sub">Upper · Lower · Consistência</p>
+  <p class="cta-title">Seu <span class="r">sacrifício</span><br>valerá a pena</p>
+  <p class="cta-sub">Dieta · Treino · Consistência</p>
 </footer>
 
-<a href="#" class="totop" id="totop" aria-label="Voltar ao topo">↑</a>
+<a href="#top" class="totop" id="totop" aria-label="Voltar ao topo">↑</a>
 
 <script>
 (function(){
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* progress bar interpolada (lerp) + botão voltar ao topo */
+  /* ==========================================================
+     1) LOOP ÚNICO DE rAF — progress bar interpolada (lerp) +
+        posição do indicador de nav. Evita múltiplos listeners
+        de scroll fazendo trabalho redundante por frame.
+     ========================================================== */
   var bar = document.getElementById('progressBar');
   var totop = document.getElementById('totop');
   var targetPct = 0, currentPct = 0;
@@ -481,7 +915,9 @@
   }
   requestAnimationFrame(tick);
 
-  /* nav — scroll-spy com indicador deslizante */
+  /* ==========================================================
+     2) NAV — scroll-spy com indicador deslizante (transform)
+     ========================================================== */
   var sections = document.querySelectorAll('section[id]');
   var pills = document.querySelectorAll('.pill');
   var navScroll = document.getElementById('navScroll');
@@ -517,18 +953,60 @@
     if(active) moveIndicatorTo(active);
   }, {passive:true});
 
+  /* ==========================================================
+     3) TABS — troca de painel com crossfade suave + indicador
+        deslizante (mesma linguagem visual da nav)
+     ========================================================== */
+  var tabsWrap = document.getElementById('tabs');
+  var tabIndicator = document.getElementById('tabIndicator');
+  var tabBtns = document.querySelectorAll('.tab-btn');
+
+  function moveTabIndicatorTo(btn){
+    var r = btn.getBoundingClientRect();
+    var parentR = tabsWrap.getBoundingClientRect();
+    tabIndicator.style.width = r.width + 'px';
+    tabIndicator.style.transform = 'translateX(' + (r.left - parentR.left + tabsWrap.scrollLeft) + 'px)';
+    tabIndicator.classList.add('ready');
+  }
+
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabBtns.forEach(function(b){ b.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      moveTabIndicatorTo(btn);
+    });
+  });
+  // posiciona indicador inicial depois que as fontes/layout assentam
   requestAnimationFrame(function(){
+    moveTabIndicatorTo(document.querySelector('.tab-btn.active'));
     var firstPill = document.querySelector('.pill');
-    if(firstPill){ firstPill.classList.add('active'); moveIndicatorTo(firstPill); }
+    if(firstPill) moveIndicatorTo(firstPill);
   });
 
-  /* scroll reveal — stagger por grupo de irmãos, disparo único */
+  /* ==========================================================
+     4) ACCORDION — toggle simples de estado; a animação é 100%
+        CSS (grid-template-rows), sem medir alturas em JS.
+     ========================================================== */
+  document.querySelectorAll('.err-summary').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var err = btn.closest('.err');
+      var isOpen = err.dataset.open === 'true';
+      err.dataset.open = isOpen ? 'false' : 'true';
+      btn.setAttribute('aria-expanded', String(!isOpen));
+    });
+  });
+
+  /* ==========================================================
+     5) SCROLL REVEAL — stagger por elemento-irmão, disparo único
+     ========================================================== */
   var revealEls = document.querySelectorAll('[data-reveal]');
   var groupIndex = new Map();
   revealEls.forEach(function(el){
     var parent = el.parentElement;
     var idx = groupIndex.get(parent) || 0;
-    el.style.transitionDelay = reduceMotion ? '0ms' : (Math.min(idx,6) * 55) + 'ms';
+    el.style.transitionDelay = reduceMotion ? '0ms' : (Math.min(idx,5) * 70) + 'ms';
     groupIndex.set(parent, idx + 1);
   });
   var revealIO = new IntersectionObserver(function(entries){
