@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>SACRIFÍCIO — Upper/Lower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* ==========================================================
+     TOKENS — mesmo sistema da página de dieta (OLED puro,
+     único par de easings, motion transform/opacity-only).
+     ========================================================== */
+  :root{
+    --bg:#000000;
+    --bg-alt:#050505;
+    --bg-card:#0d0d0f;
+    --bg-card2:#151517;
+    --red:#c8102e;
+    --red-bright:#ff3b4e;
+    --red-dim:#8a1626;
+    --red-deep:#33060c;
+    --bone:#eae5d9;
+    --bone-dim:#a29b8c;
+    --bone-faint:#6f6a60;
+    --line:rgba(255,255,255,0.08);
+    --line-strong:rgba(255,255,255,0.16);
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --display:'Oswald',sans-serif;
+    --title:'Fraunces',serif;
+    --body:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+
+    --ease:cubic-bezier(.22,1,.36,1);
+    --ease-soft:cubic-bezier(.16,1,.3,1);
+    --ease-spring:cubic-bezier(.34,1.56,.64,1);
+    --d-fast:160ms;
+    --d-med:340ms;
+    --d-slow:620ms;
+
+    --nav-h:56px;
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-b:env(safe-area-inset-bottom,0px);
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-r:env(safe-area-inset-right,0px);
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{background:#000; -webkit-text-size-adjust:100%; scroll-behavior:smooth;}
+  body{
+    margin:0; background:#000; color:var(--bone);
+    font-family:var(--body); line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+    padding-left:var(--safe-l); padding-right:var(--safe-r);
+    padding-bottom:calc(var(--safe-b) + 24px);
+    min-height:100dvh; position:relative; isolation:isolate;
+  }
+  img,svg{display:block; max-width:100%;}
+  a{color:inherit;}
+  ::selection{background:var(--red); color:#fff;}
+  button{font:inherit; color:inherit; background:none; border:0;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ===================== FUNDO VIVO ===================== */
+  .bg-orbs{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden;}
+  .orb{position:absolute; border-radius:50%; will-change:transform; mix-blend-mode:screen; contain:strict;}
+  .orb-a{
+    width:64vmax; height:64vmax; top:-24vmax; left:-16vmax;
+    background:radial-gradient(circle at 32% 32%, var(--red-deep) 0%, transparent 68%);
+    filter:blur(52px); opacity:.9;
+    animation:float-a 28s var(--ease) infinite alternate;
+  }
+  .orb-b{
+    width:52vmax; height:52vmax; bottom:-22vmax; right:-18vmax;
+    background:radial-gradient(circle at 60% 60%, rgba(200,16,46,0.30) 0%, transparent 70%);
+    filter:blur(48px); opacity:.8;
+    animation:float-b 34s var(--ease) infinite alternate;
+  }
+  @keyframes float-a{ from{transform:translate3d(0,0,0) scale(1);} to{transform:translate3d(5vmax,7vmax,0) scale(1.1);} }
+  @keyframes float-b{ from{transform:translate3d(0,0,0) scale(1);} to{transform:translate3d(-6vmax,-5vmax,0) scale(1.12);} }
+  @media (prefers-reduced-motion: reduce){ .orb{animation:none;} }
+
+  /* ===================== SHELL ===================== */
+  .wrap{max-width:640px; margin:0 auto; padding:0 20px; position:relative; z-index:1;}
+
+  /* ===================== TOP NAV ===================== */
+  .topnav{
+    position:sticky; top:0; z-index:50;
+    padding-top:var(--safe-t);
+    background:rgba(0,0,0,0.72);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    backdrop-filter:blur(14px) saturate(140%);
+    border-bottom:1px solid var(--line);
+  }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .topnav{background:rgba(0,0,0,0.94);}
+  }
+  .topnav-inner{height:var(--nav-h); display:flex; align-items:center; gap:14px; padding:0 16px;}
+  .topnav-mark{
+    font-family:var(--display); font-weight:700; letter-spacing:0.08em;
+    font-size:13px; color:var(--red-bright); white-space:nowrap; text-transform:uppercase;
+  }
+  .topnav-scroll{
+    position:relative; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+    mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 16px),transparent);
+  }
+  .topnav-scroll::-webkit-scrollbar{display:none;}
+  .pill{
+    position:relative; z-index:1; flex:0 0 auto;
+    font-family:var(--mono); font-size:11px; letter-spacing:0.03em;
+    color:var(--bone-dim); background:transparent;
+    border:1px solid var(--line); border-radius:20px;
+    padding:7px 12px; text-decoration:none; white-space:nowrap;
+    transition:color var(--d-med) var(--ease), border-color var(--d-med) var(--ease), transform var(--d-fast) var(--ease-spring);
+  }
+  .pill:active{transform:scale(0.94);}
+  .pill.active{color:#fff; border-color:transparent;}
+  .pill-indicator{
+    position:absolute; top:0; left:0; height:100%;
+    background:var(--red-deep); border:1px solid var(--red-dim); border-radius:20px;
+    transform:translateX(0); width:0; opacity:0;
+    transition:transform var(--d-med) var(--ease), width var(--d-med) var(--ease), opacity var(--d-fast) var(--ease);
+    z-index:0;
+  }
+  .pill-indicator.ready{opacity:1;}
+
+  .progress{position:fixed; top:0; left:0; right:0; height:2px; z-index:60; background:transparent; overflow:hidden;}
+  .progress-bar{
+    height:100%; width:100%; transform-origin:left center; transform:scaleX(0);
+    background:linear-gradient(90deg,var(--red-deep),var(--red-bright));
+  }
+
+  /* ===================== HERO ===================== */
+  .hero{
+    position:relative; overflow:hidden;
+    padding:calc(96px + var(--safe-t)) 20px 48px;
+    text-align:left; border-bottom:1px solid var(--line);
+  }
+  .hero-eyebrow{
+    display:flex; align-items:center; gap:8px;
+    font-family:var(--mono); font-size:11px; letter-spacing:0.18em;
+    color:var(--bone-faint); text-transform:uppercase; margin-bottom:22px;
+    opacity:0; transform:translateY(8px);
+    animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.05s;
+  }
+  .hero-eyebrow .dot{width:5px; height:5px; border-radius:50%; background:var(--red-bright); flex:0 0 auto;}
+  .hero-title{
+    font-family:var(--title); font-weight:600; font-style:italic;
+    font-size:clamp(34px,9.5vw,50px); line-height:1.12; margin:0; max-width:12ch;
+    color:var(--bone); letter-spacing:-0.01em;
+    opacity:0; transform:translateY(12px);
+    animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.14s;
+  }
+  .hero-title em{color:var(--red-bright); font-style:italic;}
+  @keyframes enter{ to{opacity:1; transform:none;} }
+  .hero-lede{
+    font-size:15.5px; line-height:1.6; color:var(--bone-dim); max-width:46ch; margin:18px 0 0;
+    opacity:0; transform:translateY(10px);
+    animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.26s;
+  }
+  .hero-meta{
+    margin-top:28px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:11.5px; letter-spacing:0.03em; color:var(--bone-faint);
+    opacity:0; transform:translateY(10px);
+    animation:enter var(--d-slow) var(--ease-soft) forwards; animation-delay:.36s;
+  }
+  .hero-meta .sep{color:var(--line-strong);}
+  .hero-divider{width:40px; height:1px; margin:0 auto 22px; background:var(--red-dim);}
+
+  .jag{height:14px; width:100%;
+    background:
+      linear-gradient(135deg,var(--bg-alt) 25%,transparent 25.5%) 0 0/14px 14px,
+      linear-gradient(-135deg,var(--bg-alt) 25%,transparent 25.5%) 0 0/14px 14px;
+    background-color:transparent; position:relative; z-index:1;
+  }
+
+  /* ===================== SECTION SHELL ===================== */
+  section{padding:52px 0; scroll-margin-top:calc(var(--nav-h) + var(--safe-t) + 14px); position:relative; z-index:1;}
+  section.alt{background:var(--bg-alt);}
+  .chap-head{margin-bottom:28px; display:flex; align-items:baseline; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+  .chap-num{
+    font-family:var(--mono); font-size:11px; color:var(--red-bright);
+    letter-spacing:0.15em; margin-bottom:10px; text-transform:uppercase;
+  }
+  .chap-title{
+    font-family:var(--title); font-weight:600; font-style:italic;
+    font-size:clamp(26px,7.5vw,36px); letter-spacing:-0.005em; margin:0;
+    color:var(--bone); line-height:1.1;
+  }
+  .chap-kicker{font-size:14px; color:var(--bone-dim); margin-top:10px; max-width:52ch;}
+  .chap-totals{
+    font-family:var(--mono); font-size:11px; letter-spacing:0.04em; color:var(--bone-faint);
+    white-space:nowrap; text-align:right;
+  }
+  .chap-totals b{color:var(--red-bright); font-weight:600;}
+
+  p{font-size:15.5px; color:var(--bone); margin:0 0 14px;}
+  p.dim{color:var(--bone-dim); font-size:14.5px;}
+  strong{color:#fff; font-weight:700;}
+
+  .callout{
+    border-left:2px solid var(--red-dim);
+    padding:2px 0 2px 16px; margin:22px 0;
+    transition:border-color var(--d-med) var(--ease);
+  }
+  .callout:active{border-color:var(--red-bright);}
+  .callout .lbl{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:0.1em;
+    color:var(--red-bright); text-transform:uppercase; margin-bottom:6px; display:block;
+  }
+  .callout p{margin:0; font-size:15px; color:var(--bone-dim); line-height:1.55; font-style:italic;}
+  .callout cite{display:block; margin-top:8px; font-style:normal; font-family:var(--mono); font-size:11px; color:var(--bone-faint);}
+
+  [data-reveal]{
+    opacity:0; transform:translateY(18px);
+    transition:opacity var(--d-slow) var(--ease-soft), transform var(--d-slow) var(--ease-soft);
+    will-change:transform, opacity;
+  }
+  [data-reveal].in{opacity:1; transform:none;}
+
+  /* ===================== EXERCISE TABLE (card-list) ===================== */
+  .ex-list{display:flex; flex-direction:column; gap:8px; margin:18px 0 0;}
+  .ex-row{
+    display:grid; grid-template-columns:1fr 56px 56px; gap:6px;
+    background:var(--bg-card); border:1px solid var(--line); border-radius:8px;
+    padding:13px 14px; align-items:center;
+    transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease);
+  }
+  .ex-row:active{transform:scale(0.98);}
+  @media (hover:hover){ .ex-row:hover{border-color:var(--line-strong);} }
+  .ex-row.head{
+    background:transparent; border:none; padding:0 14px;
+    font-family:var(--mono); font-size:10px; letter-spacing:0.08em;
+    color:var(--bone-faint); text-transform:uppercase;
+  }
+  .ex-row.head div:not(:first-child){text-align:center;}
+  .ex-name{font-size:13.5px; color:var(--bone); font-weight:600; line-height:1.3;}
+  .ex-num{
+    font-family:var(--mono); font-size:15px; font-weight:700; color:var(--bone);
+    text-align:center;
+  }
+  .ex-num.off{color:var(--bone-faint); font-weight:400; font-size:13px;}
+  .ex-num .lbl-mini{display:none;}
+
+  /* ===================== PROTOCOL STAT STRIP ===================== */
+  .stat-row{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0;}
+  .stat{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:8px; padding:14px;
+    transition:transform var(--d-med) var(--ease), border-color var(--d-med) var(--ease), box-shadow var(--d-med) var(--ease);
+  }
+  .stat:active{transform:scale(0.97);}
+  @media (hover:hover){ .stat:hover{transform:translateY(-3px); border-color:var(--line-strong); box-shadow:0 10px 24px -14px rgba(200,16,46,0.4);} }
+  .stat .n{font-family:var(--mono); font-weight:700; font-size:22px; color:var(--bone);}
+  .stat .n span{color:var(--red-bright); font-size:14px; font-weight:500;}
+  .stat .l{font-size:11.5px; color:var(--bone-faint); letter-spacing:0.03em; margin-top:4px;}
+
+  /* ===================== CTA / FOOTER ===================== */
+  .cta{text-align:center; padding:64px 24px calc(56px + var(--safe-b)); border-top:1px solid var(--line); position:relative; z-index:1;}
+  .cta-title{
+    font-family:var(--title); font-weight:600; font-style:italic;
+    font-size:clamp(22px,6.5vw,30px); letter-spacing:-0.005em; line-height:1.25; margin:0 0 10px;
+  }
+  .cta-title .r{color:var(--red-bright); font-style:italic;}
+  .cta-sub{font-family:var(--mono); font-size:12px; letter-spacing:0.15em; color:var(--bone-faint); text-transform:uppercase;}
+
+  .totop{
+    position:fixed; right:calc(16px + var(--safe-r)); bottom:calc(20px + var(--safe-b));
+    width:44px; height:44px; border-radius:50%; background:var(--red-deep);
+    border:1px solid var(--red); color:var(--bone); display:flex; align-items:center; justify-content:center;
+    font-size:18px; z-index:40; opacity:0; pointer-events:none; transform:translateY(8px) scale(0.9);
+    transition:opacity var(--d-med) var(--ease), transform var(--d-med) var(--ease);
+    text-decoration:none;
+  }
+  .totop.show{opacity:1; pointer-events:auto; transform:none;}
+  .totop:active{transform:scale(0.88);}
+
+  @media (min-width:600px){ .stat-row{grid-template-columns:repeat(4,1fr);} }
+</style>
+</head>
+<body>
+
+<div class="bg-orbs" aria-hidden="true">
+  <span class="orb orb-a"></span>
+  <span class="orb orb-b"></span>
+</div>
+
+<div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="topnav-mark">Sacrifício</div>
+    <div class="topnav-scroll" id="navScroll">
+      <span class="pill-indicator" id="pillIndicator"></span>
+      <a class="pill" data-target="protocol" href="#protocol">Protocolo</a>
+      <a class="pill" data-target="upper1" href="#upper1">Upper 1</a>
+      <a class="pill" data-target="lower1" href="#lower1">Lower 1</a>
+      <a class="pill" data-target="upper2" href="#upper2">Upper 2</a>
+      <a class="pill" data-target="lower2" href="#lower2">Lower 2</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<header class="hero">
+  <p class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Sacrifício — Upper/Lower</p>
+  <h1 class="hero-title">Top set define o limite. <em>Back off</em> constrói o volume.</h1>
+  <p class="hero-lede">Quatro dias, uma lógica só: uma série de esforço máximo, seguida de séries de repetição a 80% da carga válida — controle de intensidade sem abrir mão de volume.</p>
+  <p class="hero-meta">4 dias<span class="sep">·</span>31 exercícios<span class="sep">·</span>top set + back off</p>
+</header>
+<div class="jag"></div>
+
+<main class="wrap">
+
+  <!-- ===================== PROTOCOLO ===================== -->
+  <section id="protocol">
+    <div class="chap-head" data-reveal>
+      <div>
+        <div class="chap-num">PROTOCOLO</div>
+        <h2 class="chap-title">Como o treino funciona</h2>
+        <p class="chap-kicker">A estrutura por trás de cada um dos 4 dias</p>
+      </div>
+    </div>
+
+    <p>O treino é dividido em <strong>4 dias diferentes</strong>: Upper 1, Lower 1, Upper 2 e Lower 2 — parte superior e inferior do corpo, cada uma trabalhada duas vezes por ciclo.</p>
+
+    <p>Cada exercício é composto por um determinado número de <strong>séries válidas (top set)</strong> mais, quando indicado, <strong>séries back off</strong> — equivalentes a 80% da carga válida ou do top set. O top set é onde a intensidade é máxima; o back off acumula volume extra sem levar a fadiga a um patamar que comprometa o próximo exercício.</p>
+
+    <div class="callout" data-reveal>
+      <span class="lbl">Princípio</span>
+      <p>"In order for something to be obtained, something of equal value must be lost."</p>
+      <cite>— Princípio da equivalência, Sacrifício</cite>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat" data-reveal><div class="n">2<span>×</span></div><div class="l">Upper por ciclo</div></div>
+      <div class="stat" data-reveal><div class="n">2<span>×</span></div><div class="l">Lower por ciclo</div></div>
+      <div class="stat" data-reveal><div class="n">80<span>%</span></div><div class="l">Carga do back off</div></div>
+      <div class="stat" data-reveal><div class="n">31</div><div class="l">Exercícios no total</div></div>
+    </div>
+
+    <p class="dim">Nas tabelas abaixo, top set e back off mostram o número de séries — não a carga. Ajuste o peso a cada dia de treino com base na performance da série anterior.</p>
+  </section>
+
+  <!-- ===================== UPPER 1 ===================== -->
+  <section id="upper1" class="alt">
+    <div class="chap-head" data-reveal>
+      <div>
+        <div class="chap-num">DIA I</div>
+        <h2 class="chap-title">Upper 1</h2>
+      </div>
+      <div class="chap-totals">8 exercícios<br><b>18</b> séries totais</div>
+    </div>
+
+    <div class="ex-list">
+      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Puxada Alta Triângulo</div><div class="ex-num">2</div><div class="ex-num">1</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Remada Peito Apoiado (ou Polia)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Encolhimento</div><div class="ex-num">1</div><div class="ex-num">1</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Supino Reto (Maq/Livre/Halter)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Desenvolvimento Halter (Neutra)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Elevação Lat. Polia (por trás)</div><div class="ex-num">2</div><div class="ex-num">1</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Rosca Direta (atrás da polia)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Tríceps Szandor</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== LOWER 1 ===================== -->
+  <section id="lower1">
+    <div class="chap-head" data-reveal>
+      <div>
+        <div class="chap-num">DIA II</div>
+        <h2 class="chap-title">Lower 1</h2>
+      </div>
+      <div class="chap-totals">8 exercícios<br><b>16</b> séries totais</div>
+    </div>
+
+    <div class="ex-list">
+      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Leg Press</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Stiff</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Extensora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Mesa Flexora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Cadeira Adutora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Elevação Pélvica</div><div class="ex-num">1</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Abs Supra (Polia)</div><div class="ex-num">3</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Panturrilha em pé (Smith)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== UPPER 2 ===================== -->
+  <section id="upper2" class="alt">
+    <div class="chap-head" data-reveal>
+      <div>
+        <div class="chap-num">DIA III</div>
+        <h2 class="chap-title">Upper 2</h2>
+      </div>
+      <div class="chap-totals">8 exercícios<br><b>17</b> séries totais</div>
+    </div>
+
+    <div class="ex-list">
+      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Fly (Peck Deck)</div><div class="ex-num">2</div><div class="ex-num">1</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Supino Inclinado Halter</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Puxada Unilateral</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Remada Peito Apoiado (ou Polia)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Encolhimento</div><div class="ex-num">1</div><div class="ex-num">1</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Elevação Lateral Halter</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Rosca Scott (Halter)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Tríceps Francês (W ou Caneleira)</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+    </div>
+  </section>
+
+  <!-- ===================== LOWER 2 ===================== -->
+  <section id="lower2">
+    <div class="chap-head" data-reveal>
+      <div>
+        <div class="chap-num">DIA IV</div>
+        <h2 class="chap-title">Lower 2</h2>
+      </div>
+      <div class="chap-totals">7 exercícios<br><b>14</b> séries totais</div>
+    </div>
+
+    <div class="ex-list">
+      <div class="ex-row head"><div>Exercício</div><div>Top Set</div><div>Back Off</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Deadlift (Terra)</div><div class="ex-num">1</div><div class="ex-num">1</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Hack Squat</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Cadeira Flexora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Extensora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Cadeira Adutora</div><div class="ex-num">2</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Elevação Pélvica</div><div class="ex-num">1</div><div class="ex-num off">—</div></div>
+      <div class="ex-row" data-reveal><div class="ex-name">Abs Supra</div><div class="ex-num">3</div><div class="ex-num off">—</div></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="cta">
+  <div class="hero-divider"></div>
+  <p class="cta-title">Quatro dias.<br>Um <span class="r">sacrifício</span> por vez.</p>
+  <p class="cta-sub">Upper · Lower · Consistência</p>
+</footer>
+
+<a href="#" class="totop" id="totop" aria-label="Voltar ao topo">↑</a>
+
+<script>
+(function(){
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* progress bar interpolada (lerp) + botão voltar ao topo */
+  var bar = document.getElementById('progressBar');
+  var totop = document.getElementById('totop');
+  var targetPct = 0, currentPct = 0;
+
+  function measure(){
+    var doc = document.documentElement;
+    var scrollTop = window.pageYOffset || doc.scrollTop;
+    var height = doc.scrollHeight - doc.clientHeight;
+    targetPct = height > 0 ? Math.min(100, Math.max(0,(scrollTop / height) * 100)) : 0;
+    if(scrollTop > 500){ totop.classList.add('show'); } else { totop.classList.remove('show'); }
+  }
+  window.addEventListener('scroll', measure, {passive:true});
+  window.addEventListener('resize', measure, {passive:true});
+  measure();
+
+  function tick(){
+    currentPct += (targetPct - currentPct) * (reduceMotion ? 1 : 0.16);
+    if(Math.abs(targetPct - currentPct) < 0.02) currentPct = targetPct;
+    bar.style.transform = 'scaleX(' + (currentPct/100) + ')';
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  /* nav — scroll-spy com indicador deslizante */
+  var sections = document.querySelectorAll('section[id]');
+  var pills = document.querySelectorAll('.pill');
+  var navScroll = document.getElementById('navScroll');
+  var indicator = document.getElementById('pillIndicator');
+  var map = {};
+  pills.forEach(function(p){ map[p.dataset.target] = p; });
+
+  function moveIndicatorTo(pill){
+    if(!pill) return;
+    var r = pill.getBoundingClientRect();
+    var parentR = navScroll.getBoundingClientRect();
+    indicator.style.width = r.width + 'px';
+    indicator.style.transform = 'translateX(' + (r.left - parentR.left + navScroll.scrollLeft) + 'px)';
+    indicator.classList.add('ready');
+  }
+
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      var id = entry.target.id;
+      if(!map[id]) return;
+      if(entry.isIntersecting){
+        pills.forEach(function(p){ p.classList.remove('active'); });
+        map[id].classList.add('active');
+        moveIndicatorTo(map[id]);
+        map[id].scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+      }
+    });
+  }, {rootMargin:'-40% 0px -55% 0px', threshold:0});
+  sections.forEach(function(s){ io.observe(s); });
+
+  window.addEventListener('resize', function(){
+    var active = document.querySelector('.pill.active');
+    if(active) moveIndicatorTo(active);
+  }, {passive:true});
+
+  requestAnimationFrame(function(){
+    var firstPill = document.querySelector('.pill');
+    if(firstPill){ firstPill.classList.add('active'); moveIndicatorTo(firstPill); }
+  });
+
+  /* scroll reveal — stagger por grupo de irmãos, disparo único */
+  var revealEls = document.querySelectorAll('[data-reveal]');
+  var groupIndex = new Map();
+  revealEls.forEach(function(el){
+    var parent = el.parentElement;
+    var idx = groupIndex.get(parent) || 0;
+    el.style.transitionDelay = reduceMotion ? '0ms' : (Math.min(idx,6) * 55) + 'ms';
+    groupIndex.set(parent, idx + 1);
+  });
+  var revealIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      if(entry.isIntersecting){
+        entry.target.classList.add('in');
+        revealIO.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.12, rootMargin:'0px 0px -8% 0px'});
+  revealEls.forEach(function(el){ revealIO.observe(el); });
+})();
+</script>
+
+</body>
+</html>
